@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  RISK_THRESHOLD, attendanceOptions, delayReasons, markedCount, pairStatuses,
-  riskStudents, setDelayReason, setMark, teacherPairs,
+  RISK_THRESHOLD, attendanceOptions, delayReasons, findTeacherPair, markedCount, pairStatuses,
+  riskStudents, setDelayReason, setMark,
 } from '../data/teacherStore'
 
 // Окна главной преподавателя: журнал пары, причина опоздания, проблема в аудитории, студенты в зоне риска.
@@ -11,10 +11,10 @@ import {
 const props = defineProps({ dialog: { type: Object, default: null } })
 const emit = defineEmits(['close'])
 
-const pair = computed(() => teacherPairs.value.find((item) => item.id === props.dialog?.pairId) ?? null)
+const pair = computed(() => findTeacherPair(props.dialog?.pairId))
 const is = (type) => props.dialog?.type === type
 const subtitle = computed(() => pair.value
-  ? `${pair.value.start}–${pair.value.end} · ${pair.value.group} · ${pair.value.building}, ${pair.value.room}`
+  ? `${pair.value.start}–${pair.value.end} · ${pair.value.group} · ${[pair.value.building, pair.value.room].filter(Boolean).join(', ')}`
   : '')
 
 const reason = ref(null)

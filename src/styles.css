@@ -11,7 +11,7 @@
 
 * { box-sizing: border-box; }
 
-body { margin: 0; min-width: 320px; background: #f5f5f5; font-family: Inter, Arial, sans-serif; }
+body { margin: 0; min-width: 320px; background: #fafafa; font-family: Inter, Arial, sans-serif; }
 
 button, input, textarea, select { font: inherit; }
 
@@ -66,7 +66,7 @@ button, input, textarea, select { font: inherit; }
   font-size: 15px;
   line-height: 20px;
   white-space: nowrap;
-  background: #f5f5f5; /* antd colorBgLayout */
+  background: #fafafa; /* Figma colorFillAlter rgba(0, 0, 0, 0.02) over #fff */
 }
 
 .weather-temperature { gap: 6px; color: #121212; font-size: 19px; line-height: 24px; }
@@ -74,7 +74,7 @@ button, input, textarea, select { font: inherit; }
 .weather i { display: block; width: 1px; height: 13px; background: #dfdfdf; }
 .weather-label { font-size: 13px; line-height: 16px; margin-right: 8px; color: rgba(18, 18, 18, .65); }
 
-.content { min-height: 0; padding: 0 12px 90px; flex: 1; background: #f5f5f5; /* antd colorBgLayout */ }
+.content { min-height: 0; padding: 0 12px 90px; flex: 1; background: #fafafa; /* Figma colorFillAlter rgba(0, 0, 0, 0.02) over #fff */ }
 .content.home-content { padding-bottom: 90px; }
 .quick-actions {
   display: grid;
@@ -490,12 +490,12 @@ button, input, textarea, select { font: inherit; }
 
 /* ПК-версия: боковая навигация слева; главная из виджетов — в DesktopHome.vue. */
 @media (min-width: 1024px) {
-  body { background: #f5f5f5; }
+  body { background: #fafafa; }
 
   .screen {
     width: 100%;
     padding: 0 0 0 232px;
-    background: #f5f5f5;
+    background: #fafafa;
     box-shadow: none;
   }
 
@@ -709,8 +709,23 @@ html.dark .manual-entry .field-label { color: #ededed; }
 html.dark .demo-codes h3, html.dark .demo-codes h4, html.dark .demo-codes .demo-hint { color: #b8bec7; }
 html.dark .demo-codes .demo-code { background: #303030; border-color: #434343; color: #ededed; }
 html.dark .demo-codes .demo-code small { color: #a8afb8; }
-html.dark .portal .pair-alert.tone-warning { background: #2b2111; }
-html.dark .portal .pair-alert.tone-error { background: #2c1618; }
-html.dark .portal .pair-alert.tone-processing { background: #111a2c; }
-html.dark .portal .pair-alert.tone-warning .pair-alert-action { color: #ffa940; }
+html.dark .portal .pair-alert.tone-warning { background: rgba(250, 173, 20, .22); }
+html.dark .portal .pair-alert.tone-warning.is-clickable:hover { background: rgba(250, 173, 20, .3); }
+html.dark .portal .pair-alert.tone-error { background: rgba(255, 77, 79, .22); }
+html.dark .portal .pair-alert.tone-error.is-clickable:hover { background: rgba(255, 77, 79, .3); }
+html.dark .portal .pair-alert.tone-processing { background: rgba(22, 119, 255, .22); }
+html.dark .portal .pair-alert.tone-warning .pair-alert-action { color: #ffc069; }
 html.dark .portal .pair-alert.tone-error .pair-alert-action { color: #ff7875; }
+html.dark .portal .attention-group .agenda-row.tone-warning { background: rgba(250, 173, 20, .16); }
+html.dark .portal .attention-group .agenda-row.tone-warning:enabled:hover { background: rgba(250, 173, 20, .22); }
+html.dark .portal .attention-badge.tone-warning { background: transparent; color: #ffc069; }
+html.dark .portal .attention-badge.tone-error { background: rgba(255, 77, 79, .2); color: #ff7875; }
+html.dark .portal .attention-badge.tone-success { background: rgba(82, 196, 26, .2); color: #95de64; }
+html.dark .portal .attention-badge.tone-neutral { background: rgba(255, 255, 255, .1); color: #eee; }
+html.dark .portal .attention-ratio-track { background: rgba(255, 255, 255, .16); }
+html.dark .portal .pair-day-nav { background: #2e2e2e; }
+html.dark .portal button.pair-day-arrow:hover { background: #3a3a3a; color: #fff; }
+html.dark .portal button.pair-day-today { background: rgba(112, 170, 255, .16); color: #70aaff; }
+html.dark .portal .pair-overflow-btn:hover { background: #2e2e2e; }
+html.dark .portal .attention-ratio-fill.tone-error { background: #ff7875; }
+html.dark .portal .attention-chart-label.tone-error { color: #ff7875; }

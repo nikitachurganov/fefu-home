@@ -6,7 +6,7 @@
   --button-blue: #2867ab;
   --button-blue-hover: #1f5a99;
   color: var(--ink);
-  background: #f5f5f5; /* antd colorBgLayout (gray-3) */ height: 100%; min-height: 0; display: flex; flex-direction: column;
+  background: #fafafa; /* Figma colorFillAlter rgba(0, 0, 0, 0.02) over #fff */ height: 100%; min-height: 0; display: flex; flex-direction: column;
   font-family: inherit;
 }
 .portal button:not(.ant-btn-link) { color: inherit; font: inherit; cursor: pointer; }
@@ -390,6 +390,7 @@
 .portal .useful-agenda {
   --agenda-hover: #f2f3f5;
   --agenda-divider: #d0d0d0;
+  border: 0;
   border-radius: 16px;
   min-width: 0;
   min-height: 320px;
@@ -467,12 +468,12 @@ button.agenda-row { border-radius: 8px; }
 .useful-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .portal button.useful-tile { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 4px; border: 1px solid transparent; border-radius: 12px; text-align: center; font-size: 13px; font-weight: 400; line-height: 16px; }
 .useful-tile:hover > span { color: var(--blue); }
-.useful-tile-icon { width: 40px; max-width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.portal-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 48px; }
-.footer-download { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 16px; border-radius: 20px; background: #fff; color: var(--ink); }
+.useful-tile-icon { width: 48px; max-width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.portal-footer { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+.footer-download { display: flex; grid-column: span 2; align-items: center; justify-content: center; min-width: 0; padding: 16px; border-radius: 20px; background: #fff; color: var(--ink); }
 .footer-download h2 { margin: 0 0 12px; color: var(--ink); font-size: 20px; line-height: 1.2; font-weight: 700; }
 .store-grid { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 180px)); justify-content: center; gap: 8px; }
-.store-badge { display: flex; align-items: center; justify-content: flex-start; min-width: 0; min-height: 54px; gap: 7px; padding: 6px 16px; border-radius: 9px; background: #14191d; color: #fff; }
+.store-badge { display: flex; align-items: center; justify-content: flex-start; min-width: 0; min-height: 54px; gap: 7px; padding: 6px 12px; border-radius: 9px; background: #14191d; color: #fff; }
 .store-badge > span:not(.store-logo) { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; white-space: nowrap; }
 .store-badge small { font-size: 8px; line-height: 1.1; letter-spacing: .01em; }
 .store-badge strong { font-size: clamp(13px, 1.15vw, 19px); font-weight: 600; line-height: 1.1; letter-spacing: -.04em; }
@@ -480,7 +481,7 @@ button.agenda-row { border-radius: 8px; }
 .apple-logo { width: 23px; height: 27px; }
 .rustore-logo { border-radius: 6px; color: white; }
 .rustore-logo { background: #3179f5; font-size: 25px; font-weight: 700; line-height: 1; }
-.footer-feedback { min-width: 0; padding: 16px; border-radius: 20px; background: #fff; color: var(--ink); }
+.footer-feedback { grid-column: span 3; min-width: 0; padding: 16px; border-radius: 20px; background: #fff; color: var(--ink); }
 .footer-feedback-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
 .footer-feedback h2 { margin: 0; color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .footer-feedback h2 a { color: inherit; text-decoration: none; }
@@ -531,7 +532,7 @@ button.agenda-row { border-radius: 8px; }
   display: none;
 }
 .new-portal-card {
-  flex: 0 0 var(--home-update-card-width);
+  flex: 0 0 calc((100% - 4 * var(--home-carousel-gap)) / 5);
   min-width: 0;
   height: 204px;
   scroll-snap-align: start;
@@ -682,47 +683,130 @@ button.agenda-row { border-radius: 8px; }
   .update-card { gap: 10px; padding: 12px; }
   .update-icon { width: 36px; height: 36px; }
 }
+/* Главная преподавателя: 5-колоночная сетка в линию с карточками обновлений — 2 карточки по 2 колонки (4) и 1 колонка плиток справа. */
+.useful-grid.teacher-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.teacher-grid > .useful-agenda { grid-column: span 2; min-height: 890px; }
+.teacher-grid > .pair-agenda-card { display: flex; flex-direction: column; height: 0; min-height: 100%; }
+.teacher-grid > .pair-agenda-card :deep(.ant-card-body) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.teacher-grid > .pair-agenda-card .pair-scroll-frame { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.teacher-grid > .pair-agenda-card .pair-scroll-thumb { inset-inline-end: -10px; }
+.teacher-grid > .pair-agenda-card .pair-scroll-frame:hover .pair-scroll-thumb.has-overflow { opacity: .65; }
+.teacher-grid > .pair-agenda-card .pair-cards { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.teacher-grid > .pair-agenda-card .pair-cards::-webkit-scrollbar { display: none; }
+.teacher-grid > .pair-agenda-card .pair-cards.fade-top { --pair-mask-top: transparent; }
+.teacher-grid > .pair-agenda-card .pair-cards.fade-bottom { --pair-mask-bottom: transparent; }
+.teacher-grid > .pair-agenda-card .pair-cards:is(.fade-top, .fade-bottom) {
+  mask-image: linear-gradient(to bottom, var(--pair-mask-top, #000), #000 28px,
+    #000 calc(100% - 36px), var(--pair-mask-bottom, #000));
+}
+.teacher-grid > .pair-agenda-card .pair-card { flex: none; }
+.teacher-grid > .useful-tiles { grid-column: span 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+.teacher-grid .useful-tile { min-height: 108px; }
 @media (max-width: 1100px) {
-  .useful-grid { grid-template-columns: 1fr 1fr; }
-  .useful-tiles { grid-column: 1 / -1; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .new-portal-card { flex: 0 0 var(--home-update-card-width); }
+  .useful-grid,
+  .useful-grid.teacher-grid,
+  .portal-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-grid > .useful-agenda,
+  .footer-download,
+  .footer-feedback { grid-column: span 1; }
+  .teacher-grid > .useful-agenda,
+  .teacher-grid > .pair-agenda-card { height: auto; min-height: 320px; }
+  .teacher-grid > .pair-agenda-card .pair-cards { overflow-y: visible; }
+  .useful-tiles,
+  .teacher-grid > .useful-tiles { grid-column: 1 / -1; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: auto; }
   .useful-tile { min-height: 110px; }
   .service-tiles-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
   }
 }
+@media (max-width: 900px) {
+  .useful-grid,
+  .useful-grid.teacher-grid,
+  .portal-footer { grid-template-columns: minmax(0, 1fr); }
+  .useful-tiles,
+  .teacher-grid > .useful-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .suggestions button[aria-disabled=true] { color: #666; cursor: default; }
-
-/* Главная преподавателя: «Мои пары», «Требует внимания», плитки кабинета. */
-/* «Мои пары»: карточки как в расписании университета — цветная полоса со временем и аудиторией, ниже пара. */
-.pair-cards { display: grid; gap: 8px; margin: 0; padding: 8px 0; list-style: none; }
-.pair-card { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--useful-surface, #fff); }
-.pair-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--button-blue); color: #fff; font-size: 13px; line-height: 18px; }
-.pair-card-head .anticon { margin-right: 4px; font-size: 12px; }
-.pair-card-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
-.pair-card-title { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 18px; }
-.pair-card.is-past .pair-card-head { background: var(--pair-past-head, #f0f0f0); color: var(--pair-past-text, #595959); }
-/* Полоса-алерт статуса под шапкой: цвета как у a-alert (warning / error / info). */
-.pair-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 12px; color: var(--ink); font-size: 13px; line-height: 18px; }
+/* «Мои пары»: карточки по макету Figma — цветная рамка + полоса со временем и аудиторией, внутри скруглённая белая карточка. */
+.portal .useful-panel-all { height: auto; padding: 0; color: var(--blue); font-size: 13px; line-height: 16px; }
+.pair-day-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 4px; border-radius: 10px; background: var(--attention-row, #f5f5f5); }
+.portal button.pair-day-arrow { display: grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; transition: background-color 140ms ease, color 140ms ease; }
+.portal button.pair-day-arrow:hover { background: var(--useful-surface, #fff); color: var(--ink); }
+.pair-day-center { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pair-day-label { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 18px; }
+.portal button.pair-day-today { padding: 2px 8px; border: 0; border-radius: 6px; background: rgba(40, 103, 171, .12); color: var(--blue); font-size: 12px; font-weight: 600; line-height: 16px; }
+.portal button.pair-day-today:hover { background: rgba(40, 103, 171, .2); }
+.pair-empty { display: flex; flex: 1; flex-direction: column; justify-content: center; margin: 0; padding: 32px 16px; }
+.pair-empty-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.portal .pair-empty-actions .ant-btn-primary { border-color: var(--button-blue); background: var(--button-blue); box-shadow: none; }
+.portal .pair-empty-actions .ant-btn-primary:hover { border-color: var(--button-blue-hover); background: var(--button-blue-hover); }
+.portal .pair-empty-link { height: auto; padding-inline: 0; color: var(--blue); }
+.pair-cards { display: grid; gap: 8px; margin: 0; padding: 4px 0; list-style: none; }
+.pair-card {
+  --pair-accent: var(--button-blue);
+  --pair-border: var(--button-blue);
+  --pair-head-ink: #fff;
+  overflow: hidden;
+  border: 2px solid var(--pair-border);
+  border-radius: 12px;
+  background: var(--pair-accent);
+}
+.pair-card.is-past {
+  --pair-accent: var(--pair-past-head, #f0f0f0);
+  --pair-border: var(--pair-past-head, #f3f3f3);
+  --pair-head-ink: var(--pair-past-text, rgba(18, 18, 18, 0.65));
+}
+.pair-card.is-error {
+  --pair-accent: #ff4d4f;
+  --pair-border: #ff4d4f;
+  --pair-head-ink: #fff;
+}
+.pair-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; color: var(--pair-head-ink); font-size: 13px; line-height: 16px; }
+.pair-card-body { display: grid; gap: 12px; padding: 16px; border-radius: 10px; background: var(--useful-surface, #fff); }
+.pair-card-info { display: grid; gap: 4px; }
+.pair-card-title { color: var(--ink); font-size: 15px; font-weight: 700; line-height: 20px; }
+.pair-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 13px; line-height: 16px; }
+.pair-card-dot { width: 4px; height: 4px; flex: none; border-radius: 50%; background: currentColor; opacity: .45; }
+/* Полоса-алерт статуса внутри карточки: цвета как у a-alert (warning / error / info). */
+.pair-alert { display: flex; width: 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border: 0; border-radius: 8px; color: var(--ink); font-size: 13px; line-height: 18px; text-align: left; }
+.pair-alert.is-clickable { cursor: pointer; transition: background-color 140ms ease; }
 .pair-alert.tone-warning { background: #fffbe6; }
+.pair-alert.tone-warning.is-clickable:hover { background: #fff3c4; }
 .pair-alert.tone-error { background: #fff2f0; }
+.pair-alert.tone-error.is-clickable:hover { background: #ffdeda; }
 .pair-alert.tone-processing { background: #e6f4ff; }
-.portal .pair-alert .pair-alert-action { height: auto; padding: 0; font-weight: 400; }
+.portal .pair-alert .pair-alert-action { font-size: 13px; font-weight: 500; line-height: 18px; }
 .portal .pair-alert.tone-warning .pair-alert-action { color: #d46b08; }
 .portal .pair-alert.tone-error .pair-alert-action { color: #cf1322; }
-.pair-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.portal .pair-actions .pair-problem { padding-inline: 0; color: var(--blue); }
+.pair-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.portal .pair-actions .pair-problem { height: auto; padding-inline: 0; color: var(--blue); }
 /* «Требует внимания»: группы по типу задачи, без разделителей — группы отделены отступом. */
 .attention-group:first-child .attention-group-title { padding-top: 0; }
 .attention-group-title { margin: 0; padding: 12px 0 4px; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 18px; }
 .attention-group .agenda-list { display: grid; gap: 4px; }
 .attention-group .agenda-list > li + li { border-top: 0; }
 /* Строка — серая плашка на белой карточке: antd gray-3, при наведении gray-4. */
-.attention-group .agenda-row { gap: 0; padding: 6px 10px; background: var(--attention-row, #f5f5f5); }
+.attention-group .agenda-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--attention-row, #f5f5f5); }
 .attention-group .agenda-row:enabled:hover { background: var(--attention-row-hover, #f0f0f0); }
+.attention-group .agenda-row.tone-warning { background: #fffbe6; }
+.attention-group .agenda-row.tone-warning:enabled:hover { background: #fff3c4; }
+.attention-row-main { display: grid; gap: 2px; min-width: 0; }
+.attention-row-aside { display: flex; flex: none; align-items: center; gap: 8px; }
+.attention-badge { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; }
+.attention-badge.tone-warning { padding: 0; background: transparent; color: #d46b08; }
+.attention-badge.tone-error { background: rgba(255, 77, 79, .14); color: #cf1322; }
+.attention-badge.tone-success { background: rgba(82, 196, 26, .14); color: #389e0d; }
+.attention-badge.tone-neutral { background: rgba(18, 18, 18, .06); color: var(--ink); }
+.attention-ratio-track { position: relative; width: 56px; height: 6px; overflow: hidden; border-radius: 999px; background: rgba(18, 18, 18, .12); }
+.attention-ratio-fill { display: block; height: 100%; border-radius: 999px; background: #faad14; }
+.attention-ratio-fill.tone-error { background: #ff4d4f; }
+.attention-chart-label { color: var(--muted); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; }
+.attention-chart-label.tone-error { color: #cf1322; }
 .attention-ok { display: flex; align-items: center; gap: 8px; }
 .attention-ok .anticon { color: #389e0d; }
-.useful-tile-glyph { display: grid; width: 40px; place-items: center; color: var(--blue); font-size: 30px; }
+.useful-tile-glyph { display: grid; width: 48px; place-items: center; color: var(--blue); font-size: 34px; }
 
 /* Плашка пары преподавателя: за 15 минут до начала и во время пары.
    Устроена как карточка «Текущих активностей» (MobileSessionSlider, desktop): статус, название, разделитель, место и время. */

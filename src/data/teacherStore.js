@@ -106,11 +106,63 @@ export const teacherPairs = ref([
 ])
 
 // Оценки занятий студентами (анонимно): интересно / полезно / понятно, шкала −2…2.
-export const lessonFeedback = { newCount: 6, interesting: 1.4, useful: 1.1, clear: 0.6 }
+export const lessonFeedback = { newCount: 6, interesting: 1.4, useful: 1.1, clear: 0.6, previousClear: 0.8 }
 
 export const needsDelayReason = (pair) => ['started_late', 'disrupted'].includes(pair.status) && !pair.delayReason
 export const markedCount = (pair) => pair.students.filter((student) => student.status).length
 
+// Дополнительные дни расписания преподавателя (для переключения дней и демонстрации переполнения > 4 пар).
+const extraDays = {
+  '-1': [
+    { id: 'prev-1', start: '08:30', end: '10:00', title: 'Проектирование информационных систем', kind: 'Лекция', group: 'Б9122-09.03.03', room: 'A914', status: 'started', students: roster('Б9122-09.03.03', { '23-07118': 'done', '23-07124': 'done', '23-07131': 'done' }) },
+    { id: 'prev-2', start: '10:10', end: '11:40', title: 'Базы данных', kind: 'Практика, подгруппа 2', group: 'Б9123-09.03.04', room: 'D547', status: 'started', students: roster('Б9123-09.03.04', { '24-08230': 'done', '24-08244': 'late' }).filter((s) => s.subgroup === 2) },
+    { id: 'prev-3', start: '13:00', end: '14:30', title: 'Базы данных', kind: 'Лабораторная работа', group: 'Б9123-09.03.04', room: 'D734', status: 'started', students: roster('Б9123-09.03.04', { '24-08192': 'done', '24-08201': 'done', '24-08215': 'done' }) },
+  ],
+  '1': [
+    { id: 'next-1', start: '08:30', end: '10:00', title: 'Базы данных', kind: 'Лекция', group: 'Б9123-09.03.04', room: 'D734', status: 'upcoming', students: roster('Б9123-09.03.04') },
+    { id: 'next-2', start: '10:10', end: '11:40', title: 'Базы данных', kind: 'Практика, подгруппа 1', group: 'Б9123-09.03.04', room: 'D547', status: 'upcoming', students: roster('Б9123-09.03.04').filter((s) => s.subgroup === 1) },
+    { id: 'next-3', start: '11:50', end: '13:20', title: 'Базы данных', kind: 'Практика, подгруппа 2', group: 'Б9123-09.03.04', room: 'D547', status: 'upcoming', students: roster('Б9123-09.03.04').filter((s) => s.subgroup === 2) },
+    { id: 'next-4', start: '13:30', end: '15:00', title: 'Проектирование информационных систем', kind: 'Лекция', group: 'Б9122-09.03.03', room: 'A914', status: 'upcoming', students: roster('Б9122-09.03.03') },
+    { id: 'next-5', start: '15:10', end: '16:40', title: 'Проектирование информационных систем', kind: 'Практика', group: 'Б9122-09.03.03', room: 'A1012', status: 'upcoming', students: roster('Б9122-09.03.03') },
+    { id: 'next-6', start: '16:50', end: '18:20', title: 'Проектный практикум', kind: 'Консультация', group: 'Б9122-09.03.03', room: 'A1012', status: 'upcoming', students: roster('Б9122-09.03.03') },
+  ],
+  '2': [
+    { id: 'after-1', start: '10:10', end: '11:40', title: 'Проектирование информационных систем', kind: 'Практика', group: 'Б9122-09.03.03', room: 'A1012', status: 'upcoming', students: roster('Б9122-09.03.03') },
+    { id: 'after-2', start: '13:00', end: '14:30', title: 'Базы данных', kind: 'Консультация', group: 'Б9123-09.03.04', room: 'D734', status: 'upcoming', students: roster('Б9123-09.03.04') },
+  ],
+}
+
+export function getTeacherDayPairs(dayOffset) {
+  if (dayOffset === 0) return teacherPairs.value
+  const key = String(dayOffset)
+  if (extraDays[key]) return extraDays[key]
+  // Для более дальних дней циклически чередуем шаблоны (включая выходной без пар на каждое 7-е смещение).
+  const mod = ((dayOffset % 4) + 4) % 4
+  if (mod === 3) return []
+  return dayOffset < 0
+    ? extraDays['-1'].map((p) => ({ ...p, id: `${dayOffset}-${p.id}` }))
+    : extraDays[mod === 1 ? '1' : '2'].map((p) => ({ ...p, id: `${dayOffset}-${p.id}` }))
+}
+
+export function findTeacherPair(pairId) {
+  if (!pairId) return null
+  const todayMatch = teacherPairs.value.find((item) => item.id === pairId)
+  if (todayMatch) return todayMatch
+  for (const list of Object.values(extraDays)) {
+    const match = list.find((item) => item.id === pairId)
+    if (match) return match
+  }
+  return null
+}
+
+export const totalStudentsCount = students.length
+export const studentAttendanceBars = computed(() =>
+  students.map((student) => ({
+    id: student.id,
+    attendance: student.attendance,
+    risk: student.attendance <= RISK_THRESHOLD,
+  })),
+)
 export const riskStudents = computed(() => students.filter((student) => student.attendance <= RISK_THRESHOLD))
 export const unassignedStudents = computed(() => students.filter((student) => student.subgroup === null))
 

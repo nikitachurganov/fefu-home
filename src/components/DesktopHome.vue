@@ -2,15 +2,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  BellOutlined, BookOutlined, CheckCircleOutlined, ClockCircleOutlined, CloseOutlined, EnvironmentOutlined,
+  BellOutlined, CheckCircleOutlined, CloseOutlined,
   FileTextOutlined, HistoryOutlined, LeftOutlined, LockOutlined, MessageOutlined,
-  QrcodeOutlined, SolutionOutlined,
+  QrcodeOutlined,
   QuestionCircleOutlined, RightOutlined, ScanOutlined, SearchOutlined,
 } from '@ant-design/icons-vue'
 import TeacherDialogs from './TeacherDialogs.vue'
 import {
-  isPairFinished, lessonBanner, lessonClock, lessonFeedback, markedCount, needsDelayReason, pairStatuses,
-  riskStudents, teacherPairs, unassignedStudents,
+  getTeacherDayPairs, isPairFinished, lessonBanner, lessonClock, lessonFeedback, markedCount,
+  needsDelayReason, pairStatuses, RISK_THRESHOLD, riskStudents, teacherPairs, totalStudentsCount,
+  unassignedStudents,
 } from '../data/teacherStore'
 import { weather } from '../data/campus'
 import ProfileMenu from './ProfileMenu.vue'
@@ -54,6 +55,14 @@ import educationIcon from '../assets/services/edu.svg'
 import eventIcon from '../assets/services/event.svg'
 import bookingIcon from '../assets/services/calendar.svg'
 import rentalIcon from '../assets/services/rent.svg'
+import journalsIcon from '../assets/services/journals.svg'
+import journalsDark from '../assets/services/journals-dark.svg'
+import teacherCabinetIcon from '../assets/services/teacher-cabinet.svg'
+import teacherCabinetDark from '../assets/services/teacher-cabinet-dark.svg'
+import requestsIcon from '../assets/services/requests.svg'
+import requestsDark from '../assets/services/requests-dark.svg'
+import scannerIcon from '../assets/services/scanner.svg'
+import scannerDark from '../assets/services/scanner-dark.svg'
 
 const props = defineProps({ authenticated: Boolean, services: Array, now: Number })
 const emit = defineEmits(['login', 'open-request', 'open-scanner', 'open-student-code', 'navigate', 'feedback', 'logout'])
@@ -185,11 +194,11 @@ const usefulServices = [
 
 // --- Преподаватель ---
 const teacherTiles = [
-  { label: 'Журналы', glyph: BookOutlined, cabinet: 'Журналы' },
-  { label: 'Кабинет преподавателя', glyph: SolutionOutlined, cabinet: 'Главная' },
-  { label: 'QR-сканер', glyph: ScanOutlined, action: 'open-scanner' },
+  { label: 'Журналы', icon: journalsIcon, darkIcon: journalsDark, cabinet: 'Журналы' },
+  { label: 'Кабинет преподавателя', icon: teacherCabinetIcon, darkIcon: teacherCabinetDark, cabinet: 'Главная' },
+  { label: 'QR-сканер', icon: scannerIcon, darkIcon: scannerDark, action: 'open-scanner' },
   { label: 'Бронирование', icon: bookingIcon, darkIcon: bookingDark, service: 'Бронирование' },
-  { label: 'Мои заявки', glyph: FileTextOutlined, nav: 'requests', requiresAuth: true },
+  { label: 'Мои заявки', icon: requestsIcon, darkIcon: requestsDark, nav: 'requests', requiresAuth: true },
   { label: 'Аренда', icon: rentalIcon, darkIcon: rentalDark, service: 'Аренда' },
 ]
 const teacherDialog = ref(null)
@@ -207,9 +216,79 @@ const plural = (n, [one, few, many]) => {
 }
 // Время на демо-часах кампуса (см. teacherStore): от него зависят статусы пар и плашка.
 const teacherMinutes = computed(() => lessonClock(props.now))
+const teacherDayOffset = ref(0)
+const pairListRef = ref(null)
+const hasPairsAbove = ref(false)
+const hasPairsBelow = ref(false)
+const pairThumbHeight = ref(0)
+const pairThumbOffset = ref(0)
+const scrollingPairs = ref(false)
+let hidePairThumb
+function updatePairScrollState() {
+  const el = pairListRef.value
+  if (!el || dayPairs.value.length <= 4) {
+    hasPairsAbove.value = false
+    hasPairsBelow.value = false
+    pairThumbHeight.value = 0
+    pairThumbOffset.value = 0
+    return
+  }
+  const { clientHeight, scrollHeight, scrollTop } = el
+  const range = scrollHeight - clientHeight
+  hasPairsAbove.value = scrollTop > 2
+  hasPairsBelow.value = range - scrollTop > 2
+  pairThumbHeight.value = range > 2
+    ? Math.min(clientHeight, Math.max(24, clientHeight * clientHeight / scrollHeight))
+    : 0
+  const position = range > 0 ? Math.min(1, Math.max(0, scrollTop / range)) : 0
+  pairThumbOffset.value = (clientHeight - pairThumbHeight.value) * position
+}
+function onPairScroll() {
+  updatePairScrollState()
+  scrollingPairs.value = true
+  clearTimeout(hidePairThumb)
+  hidePairThumb = setTimeout(() => { scrollingPairs.value = false }, 500)
+}
+function shiftTeacherDay(delta) {
+  teacherDayOffset.value += delta
+}
+function resetTeacherDay() {
+  teacherDayOffset.value = 0
+}
+watch(teacherDayOffset, () => nextTick(() => {
+  if (pairListRef.value) pairListRef.value.scrollTop = 0
+  updatePairScrollState()
+}))
+const teacherDayDate = computed(() => {
+  const date = new Date(props.now)
+  date.setDate(date.getDate() + teacherDayOffset.value)
+  return date
+})
+const teacherDayFormat = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' })
+const teacherShortDateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' })
+const teacherDayLabel = computed(() => {
+  const dateStr = teacherShortDateFormat.format(teacherDayDate.value)
+  if (teacherDayOffset.value === 0) return `Сегодня, ${dateStr}`
+  if (teacherDayOffset.value === -1) return `Вчера, ${dateStr}`
+  if (teacherDayOffset.value === 1) return `Завтра, ${dateStr}`
+  const label = teacherDayFormat.format(teacherDayDate.value)
+  return label.charAt(0).toUpperCase() + label.slice(1)
+})
+const dayPairs = computed(() => getTeacherDayPairs(teacherDayOffset.value))
+onMounted(() => {
+  nextTick(updatePairScrollState)
+  const observer = new ResizeObserver(updatePairScrollState)
+  if (pairListRef.value) observer.observe(pairListRef.value)
+  onBeforeUnmount(() => {
+    observer.disconnect()
+    clearTimeout(hidePairThumb)
+  })
+})
+const isDayPairPast = (pair) => teacherDayOffset.value < 0 || (teacherDayOffset.value === 0 && isPairFinished(pair, teacherMinutes.value))
 // Тег статуса в «Занятиях сегодня» — только когда он что-то сообщает: идёт, начата с опозданием, сорвана.
-// Не начатая и проведённая без проблем пара тега не получает.
+// Не начатая, предстоящая на другой день и проведённая без проблем пара тега не получает.
 const pairStatus = (pair) => {
+  if (teacherDayOffset.value !== 0) return null
   if (pair.status === 'not_started') return null
   if (pair.status === 'started' && isPairFinished(pair, teacherMinutes.value)) return null
   return pairStatuses[pair.status]
@@ -232,6 +311,8 @@ const attentionGroups = computed(() => {
       id: `delay-${pair.id}`,
       title: pair.title,
       detail: `${pair.start}–${pair.end}`,
+      tone: 'warning',
+      badge: { text: 'Указать причину', tone: 'warning' },
       run: () => openTeacherDialog('delay', pair.id),
     })),
   })
@@ -244,7 +325,10 @@ const attentionGroups = computed(() => {
       return {
         id: `edit-${pair.id}`,
         title: pair.title,
-        detail: `${pair.start}–${pair.end} · до ${pair.editableUntil} · ${left ? `не отмечено: ${left}` : 'все отмечены'}`,
+        detail: `${pair.start}–${pair.end} · до ${pair.editableUntil}`,
+        badge: left
+          ? { text: `Не отмечено: ${left}`, tone: 'neutral' }
+          : { text: 'Все отмечены', tone: 'success' },
         run: () => openTeacherDialog('journal', pair.id),
       }
     }),
@@ -255,18 +339,35 @@ const attentionGroups = computed(() => {
     id: 'students',
     title: 'Студенты',
     rows: [
-      risk && { id: 'risk', title: 'Студенты в зоне риска', detail: 'Посещаемость 50 % и ниже', run: () => openTeacherDialog('risk') },
-      unassigned && { id: 'subgroups', title: 'Студенты без подгруппы', run: () => openCabinet('Подгруппы') },
+      risk && {
+        id: 'risk',
+        title: 'Студенты в зоне риска',
+        detail: `Посещаемость ${RISK_THRESHOLD}% и ниже`,
+        chart: { type: 'ratio', tone: 'error', value: risk, total: totalStudentsCount, label: `${risk} из ${totalStudentsCount}` },
+        run: () => openTeacherDialog('risk'),
+      },
+      unassigned && {
+        id: 'subgroups',
+        title: 'Студенты без подгруппы',
+        detail: 'Требуется распределение',
+        chart: { type: 'ratio', tone: 'warning', value: unassigned, total: totalStudentsCount, label: `${unassigned} из ${totalStudentsCount}` },
+        run: () => openCabinet('Подгруппы'),
+      },
     ].filter(Boolean),
   })
   const feedback = lessonFeedback.newCount
+  const clearDelta = lessonFeedback.previousClear
+    ? Math.round(((lessonFeedback.clear - lessonFeedback.previousClear) / lessonFeedback.previousClear) * 100)
+    : 0
   groups.push({
     id: 'feedback',
     title: 'Оценки занятий',
     rows: feedback ? [{
       id: 'feedback',
       title: `${feedback} ${plural(feedback, ['новая оценка', 'новые оценки', 'новых оценок'])}`,
-      detail: `Понятность ${String(lessonFeedback.clear).replace('.', ',')} из 2, ниже остальных критериев`,
+      badge: clearDelta
+        ? { text: `${clearDelta > 0 ? '+' : ''}${clearDelta}%`, tone: clearDelta < 0 ? 'error' : 'success' }
+        : null,
       run: () => openCabinet('Обратная связь по занятиям'),
     }] : [],
   })
@@ -722,42 +823,99 @@ function exitSearch(event) {
         </div>
       </section>
       <section class="portal-section useful-section" aria-labelledby="useful-heading">
-        <div class="portal-section-head"><h2 id="useful-heading">Полезные сервисы</h2></div>
+        <div class="portal-section-head"><h2 id="useful-heading">Сервисы</h2></div>
         <div v-if="teacherView" class="useful-grid teacher-grid">
-          <a-card class="useful-agenda" role="region" aria-labelledby="home-pairs-heading">
-            <template #title><h3 id="home-pairs-heading">Занятия сегодня</h3></template>
+          <a-card class="useful-agenda pair-agenda-card" role="region" aria-labelledby="home-pairs-heading">
+            <template #title><h3 id="home-pairs-heading">Занятия</h3></template>
             <template #extra>
-              <button type="button" class="useful-panel-more" aria-label="Открыть расписание в кабинете преподавателя" @click="openCabinet('Расписание')">
+              <a-button type="link" class="useful-panel-all" @click="openCabinet('Расписание')">
+                Посмотреть все
+              </a-button>
+            </template>
+            <div class="pair-day-nav" role="group" aria-label="Выбор дня занятий">
+              <button type="button" class="pair-day-arrow" aria-label="Предыдущий день" @click="shiftTeacherDay(-1)">
+                <LeftOutlined />
+              </button>
+              <div class="pair-day-center">
+                <span class="pair-day-label">{{ teacherDayLabel }}</span>
+                <button v-if="teacherDayOffset !== 0" type="button" class="pair-day-today" @click="resetTeacherDay">
+                  Сегодня
+                </button>
+              </div>
+              <button type="button" class="pair-day-arrow" aria-label="Следующий день" @click="shiftTeacherDay(1)">
                 <RightOutlined />
               </button>
-            </template>
-            <!-- Карточка пары повторяет расписание университета: полоса со временем и аудиторией, ниже пара -->
-            <ul class="pair-cards">
-              <li v-for="pair in teacherPairs" :key="pair.id" class="pair-card" :class="{ 'is-past': isPairFinished(pair, teacherMinutes) }">
-                <div class="pair-card-head">
-                  <span><ClockCircleOutlined aria-hidden="true" /> <time :datetime="pair.start">{{ pair.start }}</time>–<time :datetime="pair.end">{{ pair.end }}</time></span>
-                  <span><EnvironmentOutlined aria-hidden="true" /> {{ pair.room }}</span>
-                </div>
-                <!-- Статус пары — полоса-алерт под шапкой, действие по нему справа -->
-                <div v-if="pairStatus(pair)" class="pair-alert" :class="`tone-${pairStatus(pair).color}`">
-                  <span>{{ pairStatus(pair).label }}</span>
-                  <a-button v-if="needsDelayReason(pair)" type="link" size="small" class="pair-alert-action" @click="openTeacherDialog('delay', pair.id)">Указать причину</a-button>
-                </div>
-                <div class="pair-card-body">
-                  <strong class="pair-card-title">{{ pair.title }}</strong>
-                  <span class="agenda-row-meta">{{ pairMeta(pair) }}</span>
-                <span class="pair-actions">
-                  <a-button v-if="pair.status === 'not_started'" type="primary" size="small" @click="emit('open-scanner')">
-                    Начать пару
-                  </a-button>
-                  <a-button v-else size="small" @click="openTeacherDialog('journal', pair.id)">
-                    Отметки
-                  </a-button>
-                  <a-button type="link" size="small" class="pair-problem" @click="openTeacherDialog('problem', pair.id)">Проблема в аудитории</a-button>
-                </span>
-                </div>
-              </li>
-            </ul>
+            </div>
+            <!-- Карточка пары по макету Figma: цветная рамка и полоса со временем/аудиторией, внутри скруглённая белая карточка -->
+            <div v-if="dayPairs.length" class="pair-scroll-frame">
+              <ul
+                ref="pairListRef"
+                class="pair-cards"
+                :class="{ 'fade-top': hasPairsAbove, 'fade-bottom': hasPairsBelow }"
+                @scroll.passive="onPairScroll"
+              >
+                <li
+                  v-for="pair in dayPairs"
+                  :key="pair.id"
+                  class="pair-card"
+                  :class="{
+                    'is-past': isDayPairPast(pair),
+                    'is-error': teacherDayOffset === 0 && pair.status === 'disrupted',
+                  }"
+                >
+                  <div class="pair-card-head">
+                    <span><time :datetime="pair.start">{{ pair.start }}</time>–<time :datetime="pair.end">{{ pair.end }}</time></span>
+                    <span>{{ pair.room }}</span>
+                  </div>
+                  <div class="pair-card-body">
+                    <component
+                      :is="needsDelayReason(pair) ? 'button' : 'div'"
+                      v-if="pairStatus(pair)"
+                      :type="needsDelayReason(pair) ? 'button' : undefined"
+                      class="pair-alert"
+                      :class="[`tone-${pairStatus(pair).color}`, { 'is-clickable': needsDelayReason(pair) }]"
+                      @click="needsDelayReason(pair) ? openTeacherDialog('delay', pair.id) : undefined"
+                    >
+                      <span>{{ pairStatus(pair).label }}</span>
+                      <span v-if="needsDelayReason(pair)" class="pair-alert-action">Указать причину</span>
+                    </component>
+                    <div class="pair-card-info">
+                      <strong class="pair-card-title">{{ pair.title }}</strong>
+                      <div class="pair-card-meta">
+                        <span>{{ pair.group }}</span>
+                        <span class="pair-card-dot" aria-hidden="true" />
+                        <span>{{ pair.kind }}</span>
+                      </div>
+                    </div>
+                    <div class="pair-actions">
+                      <a-button v-if="teacherDayOffset === 0 && pair.status === 'not_started'" type="primary" size="small" @click="emit('open-scanner')">
+                        Начать пару
+                      </a-button>
+                      <a-button v-else-if="teacherDayOffset <= 0" size="small" @click="openTeacherDialog('journal', pair.id)">
+                        Отметки
+                      </a-button>
+                      <a-button type="link" size="small" class="pair-problem" @click="openTeacherDialog('problem', pair.id)">Проблема в аудитории</a-button>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+              <span
+                aria-hidden="true"
+                class="agenda-scroll-thumb pair-scroll-thumb"
+                :class="{ visible: scrollingPairs && pairThumbHeight > 0, 'has-overflow': pairThumbHeight > 0 }"
+                :style="{ height: pairThumbHeight + 'px', transform: 'translateY(' + pairThumbOffset + 'px)' }"
+              />
+            </div>
+            <a-empty v-else class="pair-empty" description="В этот день занятий нет">
+              <div class="pair-empty-actions">
+                <a-button v-if="teacherDayOffset !== 0" type="primary" size="small" @click="resetTeacherDay">
+                  Вернуться на сегодня
+                </a-button>
+                <a-button type="link" size="small" class="pair-empty-link" @click="openCabinet('Расписание')">
+                  Расписание
+                </a-button>
+              </div>
+            </a-empty>
           </a-card>
           <a-card class="useful-agenda" role="region" aria-labelledby="home-attention-heading">
             <template #title><h3 id="home-attention-heading">Требует внимания</h3></template>
@@ -766,9 +924,26 @@ function exitSearch(event) {
                 <h4 :id="`attention-${group.id}`" class="attention-group-title">{{ group.title }}</h4>
                 <ul class="agenda-list">
                   <li v-for="item in group.rows" :key="item.id">
-                    <button type="button" class="agenda-row" @click="item.run">
-                      <strong>{{ item.title }}</strong>
-                      <span v-if="item.detail" class="agenda-row-meta">{{ item.detail }}</span>
+                    <button type="button" class="agenda-row" :class="item.tone ? `tone-${item.tone}` : null" @click="item.run">
+                      <span class="attention-row-main">
+                        <strong>{{ item.title }}</strong>
+                        <span v-if="item.detail" class="agenda-row-meta">{{ item.detail }}</span>
+                      </span>
+                      <span v-if="item.badge || item.chart" class="attention-row-aside">
+                        <template v-if="item.chart">
+                          <span class="attention-ratio-track" aria-hidden="true">
+                            <span
+                              class="attention-ratio-fill"
+                              :class="`tone-${item.chart.tone}`"
+                              :style="{ width: `${Math.round((item.chart.value / item.chart.total) * 100)}%` }"
+                            />
+                          </span>
+                          <span class="attention-chart-label" :class="`tone-${item.chart.tone}`">{{ item.chart.label }}</span>
+                        </template>
+                        <span v-if="item.badge" class="attention-badge" :class="`tone-${item.badge.tone}`">
+                          {{ item.badge.text }}
+                        </span>
+                      </span>
                     </button>
                   </li>
                 </ul>
@@ -843,13 +1018,6 @@ function exitSearch(event) {
         </div>
       </section>
       <footer class="portal-footer" aria-label="О приложении и обратная связь">
-        <section class="footer-feedback" aria-labelledby="footer-feedback-heading">
-          <p>Задайте вопрос или поделитесь предложениями по улучшению.</p>
-          <div class="footer-feedback-heading">
-            <h2 id="footer-feedback-heading"><a href="mailto:support_one@dvfu.ru">support_one@dvfu.ru</a></h2>
-            <a-button type="link" class="footer-feedback-link" @click="emit('feedback')">Открыть обратную связь</a-button>
-          </div>
-        </section>
         <section class="footer-download" aria-label="Скачать приложение">
           <div class="store-grid">
             <div class="store-badge" aria-label="Загрузите в App Store">
@@ -864,6 +1032,13 @@ function exitSearch(event) {
               <span class="store-logo rustore-logo"><span>▥</span></span>
               <span><small>Доступно в</small><strong>RuStore</strong></span>
             </div>
+          </div>
+        </section>
+        <section class="footer-feedback" aria-labelledby="footer-feedback-heading">
+          <p>Задайте вопрос или поделитесь предложениями по улучшению.</p>
+          <div class="footer-feedback-heading">
+            <h2 id="footer-feedback-heading"><a href="mailto:support_one@dvfu.ru">support_one@dvfu.ru</a></h2>
+            <a-button type="link" class="footer-feedback-link" @click="emit('feedback')">Открыть обратную связь</a-button>
           </div>
         </section>
       </footer>
